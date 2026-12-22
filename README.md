@@ -37,6 +37,22 @@ npm run build      # production build
 npm run preview    # preview production build
 ```
 
+## Language (Hindi / English)
+
+- Website **by default Hindi** mein khulti hai. Navbar ke language button ("English") se poora page — greeting strip, hero, search, services, schemes, updates, track form, location, footer, modal aur AI chatbot — English mein switch ho jata hai, aur wahi button wapas Hindi par le aata hai.
+- Choice cookie `ss-locale` mein ek saal ke liye save rehti hai, isliye reload par bhi wahi bhaasha dikhti hai.
+- Saare texts `app/i18n/translations.ts` (`en` aur `hi` dictionaries) mein hain; service names/descriptions `app/data/services.ts` ke `*Hi` fields mein. Naya text add karte waqt dono languages mein key add karein.
+
+## Theme & animations
+
+Theme: light `slate-50` background, floating pastel blobs, emerald → indigo gradients, frosted `white/80` cards, centered hero. Base font size `112.5%` (18px) hai taaki text bada aur readable lage.
+
+`app/assets/css/main.css` mein Tailwind v4 theme ke andar custom animations aur helpers hain:
+
+- Animations: `animate-float`, `animate-float-slow` (background blobs / cards), `animate-gradient-x` (animated gradient buttons & CTA), `animate-shine` (button shine), `animate-fade-up` (cards / modal), `animate-bounce-dot` (typing dots), `animate-ping` (hero badge, chat button halo)
+- Helpers: `glass-card` (frosted card), `card-lift` / `service-card` (hover lift), `text-gradient-warm` (hero highlight), `text-gradient-brand` (stat numbers), `hero-pattern` (dotted hero background)
+- Entrance animations `@vueuse/motion` ke `v-motion` `:enter` se hote hain (page load par staggered fade/slide-up, jaise starter page mein) aur `:hover` se cards uthte hain
+
 ## Deploy (bina apne server ke) — serverless
 
 Ye template serverless hosting ke liye ready hai. `/api/chat` route automatically serverless function ban jata hai, isliye VPS ya apna server nahi chahiye.
@@ -79,7 +95,7 @@ nuxt.config.ts               # modules, runtimeConfig, tailwind vite plugin
 
 ### WhatsApp handoff (admin)
 
-Agar AI ko answer nahi aata / user ko human chahiye, to system prompt model ko reply ke end mein `[[WHATSAPP]]` token lagwata hai. UI token hide karke **"Ashutosh Tiware (Admin) se WhatsApp par baat karo"** button dikhata hai jo `wa.me/916392576716` kholta hai (user ka sawal prefill ke saath). Error aane par bhi ye button dikhta hai.
+Agar AI ko answer nahi aata / user ko human chahiye, to system prompt model ko reply ke end mein `[[WHATSAPP]]` token lagwata hai. UI token hide karke **"Ashutosh Tiwari (Admin) se WhatsApp par baat karo"** button dikhata hai jo `wa.me/916392576716` kholta hai (user ka sawal prefill ke saath). Error aane par bhi ye button dikhta hai.
 
 - Handoff logic: `app/utils/chat.ts` (`needsHuman`, `displayTextOf`, `buildWhatsAppLink`)
 - Naam/number badalne ke liye `.env` mein `NUXT_PUBLIC_OWNER_NAME` aur `NUXT_PUBLIC_WHATSAPP_NUMBER` (international format, `+` ke bina) set karo, ya `nuxt.config.ts` ke `runtimeConfig.public` mein default badlo.

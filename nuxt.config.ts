@@ -19,12 +19,18 @@ export default defineNuxtConfig({
     aiBaseUrl: 'https://api.openai.com/v1',
     aiModel: 'gpt-4o-mini',
 
-    // Public config. Override via NUXT_PUBLIC_WHATSAPP_NUMBER / NUXT_PUBLIC_OWNER_NAME
+    // Public config. Override via NUXT_PUBLIC_* env variables
     public: {
       // Website owner & admin — chatbot hands users over to this person on WhatsApp
-      ownerName: 'Ashutosh Tiware',
+      ownerName: 'Ashutosh Tiwari',
       // Superadmin WhatsApp number in international format without "+" (91 = India)
-      whatsappNumber: '916392576716'
+      whatsappNumber: '916392576716',
+
+      // Business location (Google Maps)
+      locationName: 'Sawaijpur, Uttar Pradesh 209401',
+      locationUrl: 'https://maps.app.goo.gl/ZdK6V4vhggz7mHj26',
+      // Embeddable map (no API key needed)
+      mapEmbedUrl: 'https://www.google.com/maps?q=Sawaijpur%2C%20Uttar%20Pradesh%20209401&z=13&output=embed'
     }
   },
 

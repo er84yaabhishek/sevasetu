@@ -1,111 +1,148 @@
 <script setup lang="ts">
 import { services, serviceCategories, type Service } from '~/data/services'
 
+// Site language: English / Hindi (cookie-persisted, see app/composables/useLocale.ts)
+const { isHi, t, toggle } = useLocale()
+
 useHead({
-  title: 'SevaSetu — Digital Services Portal',
-  meta: [{ name: 'theme-color', content: '#123b72' }]
+  htmlAttrs: { lang: () => (isHi.value ? 'hi' : 'en') },
+  title: () => t.value.meta.title,
+  meta: [
+    { name: 'theme-color', content: '#123b72' },
+    { name: 'description', content: () => t.value.meta.description }
+  ]
 })
 
 // Owner / WhatsApp config (runtimeConfig.public in nuxt.config.ts)
 const config = useRuntimeConfig()
-const ownerName = String(config.public.ownerName || 'Ashutosh Tiware')
-const whatsappHref = `https://wa.me/${String(config.public.whatsappNumber || '916392576716').replace(/\D/g, '')}`
+const ownerName = String(config.public.ownerName || 'Ashutosh Tiwari')
+const whatsappDigits = String(config.public.whatsappNumber || '916392576716').replace(/\D/g, '')
+const whatsappHref = `https://wa.me/${whatsappDigits}`
+// Shown in the navbar / header as a tap-to-call link, e.g. +91 63925 76716
+const phoneDisplay = `+91 ${whatsappDigits.slice(2, 7)} ${whatsappDigits.slice(7)}`
+const telHref = `tel:+${whatsappDigits}`
 
-// --- Static content (sections below) ---
-const schemes = [
-  {
-    icon: '🌾',
-    iconBg: 'bg-emerald-50',
-    badge: 'Agriculture',
-    badgeClass: 'bg-emerald-50 text-emerald-700',
-    title: 'PM-KISAN',
-    description: 'Information about farmer support benefits, eligibility and official status services.',
-    url: 'https://pmkisan.gov.in/',
-    delay: 0
-  },
-  {
-    icon: '🏠',
-    iconBg: 'bg-orange-50',
-    badge: 'Housing',
-    badgeClass: 'bg-orange-50 text-orange-700',
-    title: 'PMAY',
-    description: 'Explore official housing scheme information and application resources.',
-    url: 'https://pmay-urban.gov.in/',
-    delay: 120
-  },
-  {
-    icon: '🎓',
-    iconBg: 'bg-violet-50',
-    badge: 'Education',
-    badgeClass: 'bg-violet-50 text-violet-700',
-    title: 'National Scholarship Portal',
-    description: 'Find scholarship notices, application guidance and official student resources.',
-    url: 'https://scholarships.gov.in/',
-    delay: 240
-  }
-]
+// Business location (runtimeConfig.public)
+const locationName = String(config.public.locationName || 'Sawaijpur, Uttar Pradesh 209401')
+const locationUrl = String(config.public.locationUrl || 'https://maps.app.goo.gl/ZdK6V4vhggz7mHj26')
+const mapEmbedUrl = String(
+  config.public.mapEmbedUrl ||
+    'https://www.google.com/maps?q=Sawaijpur%2C%20Uttar%20Pradesh%20209401&z=13&output=embed'
+)
 
-const updates = [
-  {
-    icon: '📢',
-    iconBg: 'bg-blue-50',
-    label: 'ANNOUNCEMENT',
-    labelClass: 'text-blue-700',
-    title: 'New application and service notices',
-    description: 'Add verified announcements and their official source links from your admin panel.'
-  },
-  {
-    icon: '📅',
-    iconBg: 'bg-amber-50',
-    label: 'IMPORTANT DATES',
-    labelClass: 'text-amber-700',
-    title: 'Upcoming form deadlines',
-    description: 'Publish closing dates only after confirming them on the relevant official portal.'
-  },
-  {
-    icon: '💡',
-    iconBg: 'bg-emerald-50',
-    label: 'HELPFUL GUIDE',
-    labelClass: 'text-emerald-700',
-    title: 'Documents to keep ready',
-    description: 'Show a service-wise document checklist and explain how customer data is handled.'
-  }
-]
+// --- Content: visuals stay here, all text comes from app/i18n/translations.ts ---
+const schemes = computed(() =>
+  [
+    { icon: '🌾', iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-500', badgeClass: 'bg-emerald-50 text-emerald-700', url: 'https://pmkisan.gov.in/' },
+    { icon: '🏠', iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500', badgeClass: 'bg-orange-50 text-orange-700', url: 'https://pmay-urban.gov.in/' },
+    { icon: '🎓', iconBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-500', badgeClass: 'bg-violet-50 text-violet-700', url: 'https://scholarships.gov.in/' }
+  ].map((visual, index) => {
+    const text = t.value.schemes.items[index]!
+    return {
+      ...visual,
+      badge: text.badge,
+      title: text.title,
+      description: text.desc
+    }
+  })
+)
 
-const steps = [
-  {
-    number: '01',
-    icon: '🔍',
-    iconBg: 'bg-blue-50',
-    title: 'Choose a Service',
-    description: 'Find the service and read its requirements, fees and official process.'
-  },
-  {
-    number: '02',
-    icon: '📝',
-    iconBg: 'bg-amber-50',
-    title: 'Submit a Request',
-    description: 'Share the minimum information needed through a secure request form.'
-  },
-  {
-    number: '03',
-    icon: '🤝',
-    iconBg: 'bg-emerald-50',
-    title: 'Get Assistance',
-    description: 'Our team contacts you with next steps and a reference number.'
-  }
-]
+const updates = computed(() =>
+  [
+    { icon: '📢', iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-500', labelClass: 'text-emerald-600' },
+    { icon: '📅', iconBg: 'bg-gradient-to-br from-sky-500 to-blue-600', labelClass: 'text-sky-600' },
+    { icon: '💡', iconBg: 'bg-gradient-to-br from-fuchsia-500 to-pink-500', labelClass: 'text-fuchsia-600' }
+  ].map((visual, index) => {
+    const text = t.value.updates.items[index]!
+    return {
+      ...visual,
+      label: text.label,
+      title: text.title,
+      description: text.desc
+    }
+  })
+)
 
-// --- Services: search + category filter ---
+const steps = computed(() =>
+  [
+    { number: '01', icon: '🔍', iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white' },
+    { number: '02', icon: '📝', iconBg: 'bg-gradient-to-br from-sky-500 to-blue-600 text-white' },
+    { number: '03', icon: '🤝', iconBg: 'bg-gradient-to-br from-fuchsia-500 to-pink-500 text-white' }
+  ].map((visual, index) => {
+    const text = t.value.steps.items[index]!
+    return {
+      ...visual,
+      title: text.title,
+      description: text.desc
+    }
+  })
+)
+
+const highlights = computed(() =>
+  [
+    { icon: '🧾', bg: 'bg-gradient-to-br from-emerald-500 to-teal-500' },
+    { icon: '🏛️', bg: 'bg-gradient-to-br from-sky-500 to-blue-600' },
+    { icon: '📍', bg: 'bg-gradient-to-br from-fuchsia-500 to-pink-500' },
+    { icon: '🔎', bg: 'bg-gradient-to-br from-indigo-500 to-violet-600' }
+  ].map((visual, index) => {
+    const text = t.value.highlights[index]!
+    return {
+      ...visual,
+      title: text.title,
+      subtitle: text.subtitle
+    }
+  })
+)
+
+// Gradient icon tile per service category (emerald/indigo theme)
+const categoryGradients: Record<Service['category'], string> = {
+  Identity: 'from-emerald-500 to-teal-500',
+  Certificates: 'from-sky-500 to-blue-600',
+  Government: 'from-indigo-500 to-violet-600',
+  Other: 'from-fuchsia-500 to-pink-500'
+}
+
+function iconGradient(category: Service['category']) {
+  return categoryGradients[category] || categoryGradients.Other
+}
+
+// --- Services: language-aware list, search + category filter ---
 const activeCategory = ref<(typeof serviceCategories)[number]>('All')
 const searchInput = ref('')
 const activeSearch = ref('')
 
+// Swap service text to Hindi when the site language is Hindi
+const localizedServices = computed<Service[]>(() =>
+  services.map((service) =>
+    isHi.value
+      ? { ...service, title: service.titleHi, description: service.descriptionHi, tag: service.tagHi }
+      : service
+  )
+)
+
+// Localized category label (keys match serviceCategories)
+function categoryLabel(category: (typeof serviceCategories)[number]) {
+  return t.value.services.categories[category]
+}
+
 const filteredServices = computed(() => {
   const term = activeSearch.value.toLowerCase().trim()
-  return services.filter((service) => {
+  return localizedServices.value.filter((service) => {
     const matchesCategory = activeCategory.value === 'All' || service.category === activeCategory.value
-    const haystack = `${service.title} ${service.category} ${service.description} ${service.tag}`.toLowerCase()
+    // Search in both languages so an English or Hindi keyword finds the service
+    const original = services.find((item) => item.id === service.id)
+    const haystack = [
+      service.title,
+      service.description,
+      service.tag,
+      service.category,
+      categoryLabel(service.category),
+      original?.title,
+      original?.description,
+      original?.tag
+    ]
+      .join(' ')
+      .toLowerCase()
     return matchesCategory && (!term || haystack.includes(term))
   })
 })
@@ -118,15 +155,16 @@ async function applySearch(value: string) {
   document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })
 }
 
-// --- Service details modal ---
-const selectedService = ref<Service | null>(null)
+// --- Service details modal (stores id so the open modal also switches language) ---
+const selectedId = ref<number | null>(null)
+const selectedService = computed(() => localizedServices.value.find((service) => service.id === selectedId.value) ?? null)
 
 function openService(service: Service) {
-  selectedService.value = service
+  selectedId.value = service.id
 }
 
 function closeModal() {
-  selectedService.value = null
+  selectedId.value = null
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -138,11 +176,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 // --- Track request (demo) ---
 const trackingId = ref('')
-const trackMessage = ref('')
+const trackedId = ref('')
+const trackMessage = computed(() => (trackedId.value ? t.value.track.demo(trackedId.value) : ''))
 
 function submitTrack() {
-  const value = trackingId.value.trim()
-  trackMessage.value = `Demo mode: reference “${value}” was entered. Connect this form to your backend API to retrieve the real application status.`
+  trackedId.value = trackingId.value.trim()
 }
 
 // --- Mobile menu + footer year ---
@@ -153,220 +191,264 @@ const year = new Date().getFullYear()
 <template>
   <div>
     <!-- Announcement strip -->
-    <div class="bg-navy text-xs text-white sm:text-sm">
+    <div class="bg-gradient-to-r from-emerald-500 to-indigo-500 text-sm text-white sm:text-base">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <p>Welcome to SevaSetu Digital Services Portal</p>
+        <p>{{ t.topbar.welcome }}</p>
         <div class="flex items-center gap-4">
-          <a href="#track" class="hover:text-amber-300">Track Application</a>
-          <a href="#contact" class="hover:text-amber-300">Help &amp; Support</a>
+          <a href="#track" class="transition hover:text-emerald-100">{{ t.topbar.track }}</a>
+          <a href="#contact" class="transition hover:text-emerald-100">{{ t.topbar.support }}</a>
         </div>
       </div>
     </div>
 
     <!-- Header -->
-    <header class="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
-      <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+      <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
         <a href="#" class="flex shrink-0 items-center gap-3">
-          <span class="grid h-11 w-11 place-items-center rounded-2xl bg-navy text-xl font-black text-white">S</span>
+          <span class="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-indigo-500 text-xl font-black text-white shadow-lg shadow-indigo-500/25">S</span>
           <span>
-            <span class="block text-xl font-extrabold tracking-tight text-ink">
-              Seva<span class="text-blue-600">Setu</span>
+            <span class="block text-2xl font-extrabold tracking-tight text-slate-900">
+              Seva<span class="text-gradient-brand">Setu</span>
             </span>
-            <span class="block text-[10px] uppercase tracking-[.18em] text-slate-500">Digital Services</span>
+            <span class="block text-xs uppercase tracking-[.18em] text-slate-500">{{ t.nav.brandSub }}</span>
           </span>
         </a>
-        <button
-          class="rounded-xl border border-slate-200 p-2 text-slate-700 md:hidden"
-          aria-label="Open menu"
-          @click="mobileMenuOpen = !mobileMenuOpen"
-        >
-          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-        <div class="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
-          <a class="hover:text-blue-700" href="#">Home</a>
-          <a class="hover:text-blue-700" href="#services">All Services</a>
-          <a class="hover:text-blue-700" href="#schemes">Schemes</a>
-          <a class="hover:text-blue-700" href="#updates">Latest Updates</a>
-          <a class="hover:text-blue-700" href="#about">About Us</a>
-          <a class="hover:text-blue-700" href="#contact">Contact</a>
+        <div class="hidden items-center gap-5 text-base font-semibold text-slate-600 xl:flex">
+          <a class="transition hover:text-emerald-600" href="#">{{ t.nav.home }}</a>
+          <a class="transition hover:text-emerald-600" href="#services">{{ t.nav.services }}</a>
+          <a class="transition hover:text-emerald-600" href="#schemes">{{ t.nav.schemes }}</a>
+          <a class="transition hover:text-emerald-600" href="#updates">{{ t.nav.updates }}</a>
+          <a class="transition hover:text-emerald-600" href="#about">{{ t.nav.about }}</a>
+          <a class="transition hover:text-emerald-600" href="#contact">{{ t.nav.contact }}</a>
         </div>
-        <a
-          href="#services"
-          class="hidden rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 md:inline-flex"
-        >
-          Explore Services <span class="ml-2">→</span>
-        </a>
+        <div class="flex items-center gap-2">
+          <!-- Mobile number (tap to call) -->
+          <a
+            :href="telHref"
+            :aria-label="`Call ${phoneDisplay}`"
+            class="hidden items-center gap-1.5 rounded-xl border border-indigo-200 bg-white/80 px-3.5 py-2.5 text-sm font-bold text-indigo-700 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50 active:scale-95 xl:inline-flex"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z" />
+            </svg>
+            <span class="whitespace-nowrap">{{ phoneDisplay }}</span>
+          </a>
+          <!-- Language toggle: English <-> हिंदी -->
+          <button
+            type="button"
+            :aria-label="t.nav.langAria"
+            :title="t.nav.langAria"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white/80 px-3.5 py-2.5 text-sm font-bold text-emerald-700 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 active:scale-95"
+            @click="toggle"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+            </svg>
+            {{ t.nav.langButton }}
+          </button>
+          <a
+            href="#services"
+            class="hidden rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-5 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/30 active:scale-95 md:inline-flex"
+          >
+            {{ t.nav.explore }} <span class="ml-2">→</span>
+          </a>
+          <button
+            class="rounded-xl border border-slate-200 bg-white/70 p-2 text-slate-700 backdrop-blur xl:hidden"
+            :aria-label="t.nav.menu"
+            @click="mobileMenuOpen = !mobileMenuOpen"
+          >
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
       </nav>
-      <div v-if="mobileMenuOpen" class="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
-        <div class="grid gap-3 text-sm font-semibold text-slate-700">
-          <a href="#" @click="mobileMenuOpen = false">Home</a>
-          <a href="#services" @click="mobileMenuOpen = false">All Services</a>
-          <a href="#schemes" @click="mobileMenuOpen = false">Schemes</a>
-          <a href="#updates" @click="mobileMenuOpen = false">Latest Updates</a>
-          <a href="#about" @click="mobileMenuOpen = false">About Us</a>
-          <a href="#contact" @click="mobileMenuOpen = false">Contact</a>
+      <div v-if="mobileMenuOpen" class="border-t border-slate-100 bg-white px-4 py-3 xl:hidden">
+        <div class="grid gap-3 text-base font-semibold text-slate-700">
+          <a href="#" @click="mobileMenuOpen = false">{{ t.nav.home }}</a>
+          <a href="#services" @click="mobileMenuOpen = false">{{ t.nav.services }}</a>
+          <a href="#schemes" @click="mobileMenuOpen = false">{{ t.nav.schemes }}</a>
+          <a href="#updates" @click="mobileMenuOpen = false">{{ t.nav.updates }}</a>
+          <a href="#about" @click="mobileMenuOpen = false">{{ t.nav.about }}</a>
+          <a href="#contact" @click="mobileMenuOpen = false">{{ t.nav.contact }}</a>
+          <a
+            :href="telHref"
+            class="mt-1 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20"
+            @click="mobileMenuOpen = false"
+          >
+            ☎ {{ phoneDisplay }}
+          </a>
         </div>
       </div>
     </header>
 
     <main>
       <!-- Hero -->
-      <section class="hero-pattern relative overflow-hidden bg-gradient-to-br from-[#102f5e] via-[#174b88] to-[#1675b8] text-white">
-        <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_.85fr]">
-          <div class="relative z-10">
-            <span
-              v-motion
-              :initial="{ opacity: 0, y: 16 }"
-              :enter="{ opacity: 1, y: 0, transition: { duration: 450 } }"
-              class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-blue-50"
-            >
-              <span class="h-2 w-2 rounded-full bg-emerald-400" /> Your one-stop digital assistance centre
+      <section class="relative overflow-hidden">
+        <!-- Floating pastel blobs (same feel as the animated starter page) -->
+        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div class="animate-float absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-300/40 blur-3xl" />
+          <div class="animate-float-slow absolute -right-20 top-10 h-80 w-80 rounded-full bg-indigo-300/40 blur-3xl" />
+          <div class="animate-float absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-sky-200/50 blur-3xl [animation-delay:2s]" />
+          <div class="animate-float-slow absolute bottom-24 right-1/4 h-48 w-48 rounded-full bg-fuchsia-200/40 blur-3xl [animation-delay:1s]" />
+        </div>
+
+        <div class="relative mx-auto w-full max-w-6xl px-4 pb-8 pt-16 text-center sm:px-6 sm:pt-24">
+          <span
+            v-motion
+            :initial="{ opacity: 0, y: 20 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 500 } }"
+            class="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/70 px-4 py-1.5 text-sm font-medium text-emerald-700 backdrop-blur"
+          >
+            <span class="relative flex h-1.5 w-1.5">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
-            <h1
-              v-motion
-              :initial="{ opacity: 0, y: 24 }"
-              :enter="{ opacity: 1, y: 0, transition: { duration: 550, delay: 100 } }"
-              class="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
+            {{ t.hero.badge }}
+          </span>
+
+          <h1
+            v-motion
+            :initial="{ opacity: 0, y: 28 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 600, delay: 120 } }"
+            class="mx-auto max-w-3xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-6xl"
+          >
+            {{ t.hero.title1 }}
+            <span class="text-gradient-brand block">{{ t.hero.title2 }}</span>
+          </h1>
+
+          <p
+            v-motion
+            :initial="{ opacity: 0, y: 24 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 600, delay: 240 } }"
+            class="mx-auto mt-6 max-w-xl text-lg text-slate-600 sm:text-xl"
+          >
+            {{ t.hero.subtitle }}
+          </p>
+
+          <div
+            v-motion
+            :initial="{ opacity: 0, y: 20 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 600, delay: 360 } }"
+            class="mt-8 flex flex-wrap items-center justify-center gap-3"
+          >
+            <a
+              href="#services"
+              class="group relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-500/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/30 active:scale-95"
             >
-              Government &amp; Digital Services,
-              <span class="text-amber-300">Made Simple.</span>
-            </h1>
-            <p
-              v-motion
-              :initial="{ opacity: 0, y: 20 }"
-              :enter="{ opacity: 1, y: 0, transition: { duration: 550, delay: 200 } }"
-              class="mt-6 max-w-xl text-base leading-8 text-blue-100 sm:text-lg"
+              <span class="relative z-10">{{ t.hero.browse }} <span class="ml-2 inline-block transition group-hover:translate-x-1">→</span></span>
+              <span class="animate-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/30 blur-md" aria-hidden="true" />
+            </a>
+            <a
+              href="#track"
+              class="rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 active:scale-95"
             >
-              Find useful services, explore public welfare schemes and get assistance with online applications — all in
-              one place.
-            </p>
-            <div
-              v-motion
-              :initial="{ opacity: 0, y: 20 }"
-              :enter="{ opacity: 1, y: 0, transition: { duration: 550, delay: 300 } }"
-              class="mt-8 flex flex-wrap gap-3"
-            >
-              <a
-                href="#services"
-                class="rounded-xl bg-amber-400 px-6 py-3.5 font-bold text-slate-950 shadow-lg shadow-black/10 hover:bg-amber-300"
-              >
-                Browse Services <span class="ml-2">→</span>
-              </a>
-              <a
-                href="#track"
-                class="rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 font-bold text-white hover:bg-white/20"
-              >
-                Track Request
-              </a>
-            </div>
-            <div class="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-blue-100">
-              <span class="flex items-center gap-2"><span class="text-amber-300">✓</span> Easy service discovery</span>
-              <span class="flex items-center gap-2"><span class="text-amber-300">✓</span> Clear information</span>
-              <span class="flex items-center gap-2"><span class="text-amber-300">✓</span> Application assistance</span>
-            </div>
+              {{ t.hero.track }}
+            </a>
           </div>
 
           <div
             v-motion
-            :initial="{ opacity: 0, y: 26, scale: 0.97 }"
-            :enter="{ opacity: 1, y: 0, scale: 1, transition: { duration: 600, delay: 250 } }"
-            class="relative"
+            :initial="{ opacity: 0, y: 16 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 600, delay: 480 } }"
+            class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-base text-slate-600"
           >
-            <div class="absolute -inset-5 rounded-[2rem] bg-white/10 blur-2xl" />
-            <div class="relative rounded-[2rem] border border-white/20 bg-white p-5 text-slate-800 shadow-2xl sm:p-7">
+            <span v-for="check in t.hero.checks" :key="check" class="flex items-center gap-2">
+              <span class="font-bold text-emerald-500">✓</span> {{ check }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          v-motion
+          :initial="{ opacity: 0, y: 26, scale: 0.97 }"
+          :enter="{ opacity: 1, y: 0, scale: 1, transition: { duration: 600, delay: 420 } }"
+          :hover="{ y: -4, transition: { duration: 200 } }"
+          class="relative mx-auto w-full max-w-2xl px-4 pb-20 sm:px-6"
+        >
+          <div class="animate-float-slow absolute inset-x-8 -bottom-2 -top-2 rounded-[2.5rem] bg-gradient-to-r from-emerald-300/40 via-sky-300/40 to-indigo-300/40 blur-2xl" aria-hidden="true" />
+          <div class="relative rounded-2xl border border-slate-200 bg-white/80 p-5 text-slate-800 shadow-soft backdrop-blur sm:p-7">
               <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-sm font-semibold text-blue-700">What are you looking for?</p>
-                  <h2 class="mt-1 text-2xl font-extrabold text-ink">Search Services</h2>
+                  <p class="text-base font-semibold text-emerald-600">{{ t.search.label }}</p>
+                  <h2 class="mt-1 text-3xl font-extrabold text-slate-900">{{ t.search.title }}</h2>
                 </div>
-                <span class="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-2xl">⌕</span>
+                <span class="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-indigo-500 text-3xl text-white shadow-lg shadow-indigo-500/30">⌕</span>
               </div>
               <div
-                class="mt-5 flex rounded-xl border border-slate-200 bg-slate-50 p-1.5 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100"
+                class="mt-5 flex rounded-xl border border-slate-200 bg-slate-50 p-1.5 focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-100"
               >
                 <input
                   v-model="searchInput"
-                  class="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-slate-400"
-                  placeholder="Search Aadhaar, PAN, certificate..."
+                  class="min-w-0 flex-1 bg-transparent px-3 py-3 text-base outline-none placeholder:text-slate-400"
+                  :placeholder="t.search.placeholder"
                   @keydown.enter.prevent="applySearch(searchInput)"
                 />
                 <button
                   type="button"
-                  class="rounded-lg bg-navy px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
+                  class="rounded-lg bg-gradient-to-r from-emerald-500 to-indigo-500 px-6 py-3 text-base font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-90 active:scale-95"
                   @click="applySearch(searchInput)"
                 >
-                  Search
+                  {{ t.search.button }}
                 </button>
               </div>
-              <p class="mt-5 text-xs font-bold uppercase tracking-wider text-slate-400">Popular searches</p>
+              <p class="mt-6 text-sm font-bold uppercase tracking-wider text-slate-400">{{ t.search.popular }}</p>
               <div class="mt-3 flex flex-wrap gap-2">
                 <button
-                  v-for="term in ['Aadhaar', 'PAN', 'Income', 'Scholarship']"
-                  :key="term"
+                  v-for="chip in t.search.chips"
+                  :key="chip.q"
                   type="button"
-                  class="rounded-full bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
-                  @click="applySearch(term)"
+                  class="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:-translate-y-0.5 hover:bg-emerald-100 hover:shadow-sm"
+                  @click="applySearch(chip.q)"
                 >
-                  {{ term === 'PAN' ? 'PAN Card' : term === 'Income' ? 'Income Certificate' : term === 'Scholarship' ? 'Scholarship' : term }}
+                  {{ chip.label }}
                 </button>
               </div>
               <div class="mt-6 grid grid-cols-3 gap-3 border-t border-slate-100 pt-5 text-center">
-                <div>
-                  <p class="text-2xl font-black text-ink">24/7</p>
-                  <p class="mt-1 text-[11px] text-slate-500">Browse anytime</p>
-                </div>
-                <div>
-                  <p class="text-2xl font-black text-ink">50+</p>
-                  <p class="mt-1 text-[11px] text-slate-500">Service listings*</p>
-                </div>
-                <div>
-                  <p class="text-2xl font-black text-ink">Easy</p>
-                  <p class="mt-1 text-[11px] text-slate-500">To get started</p>
+                <div v-for="stat in t.search.stats" :key="stat.label">
+                  <p class="text-gradient-brand text-3xl font-black">{{ stat.value }}</p>
+                  <p class="mt-1 text-sm text-slate-500">{{ stat.label }}</p>
                 </div>
               </div>
-              <p class="mt-3 text-[10px] text-slate-400">*Illustrative template figures. Replace with verified live data.</p>
-            </div>
+              <p class="mt-3 text-xs text-slate-400">{{ t.search.note }}</p>
           </div>
         </div>
-        <div class="absolute -bottom-20 -right-20 h-72 w-72 rounded-full border-[35px] border-white/5" />
       </section>
 
-      <!-- Trust / highlights -->
-      <section class="relative z-10 mx-auto -mt-6 max-w-7xl px-4">
-        <div class="shadow-soft grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 sm:grid-cols-4 sm:p-6">
-          <div class="flex items-center gap-3 p-2">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl">🧾</span>
-            <div><p class="font-bold text-ink">Form Assistance</p><p class="text-xs text-slate-500">Application guidance</p></div>
-          </div>
-          <div class="flex items-center gap-3 p-2">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-50 text-xl">🏛️</span>
-            <div><p class="font-bold text-ink">Scheme Updates</p><p class="text-xs text-slate-500">Public information</p></div>
-          </div>
-          <div class="flex items-center gap-3 p-2">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xl">📍</span>
-            <div><p class="font-bold text-ink">Local Support</p><p class="text-xs text-slate-500">Help when needed</p></div>
-          </div>
-          <div class="flex items-center gap-3 p-2">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-xl">🔎</span>
-            <div><p class="font-bold text-ink">Status Tracking</p><p class="text-xs text-slate-500">Check your request</p></div>
-          </div>
+      <!-- Trust / highlights (4 animated feature cards, same look as the starter page) -->
+      <section class="relative z-10 mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article
+            v-for="(item, index) in highlights"
+            :key="item.title"
+            v-motion
+            :initial="{ opacity: 0, y: 28 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 500 + index * 100 } }"
+            :hover="{ y: -6, transition: { duration: 200 } }"
+            class="rounded-2xl border border-slate-200 bg-white/80 p-5 shadow-sm backdrop-blur"
+          >
+            <div :class="['mb-4 grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br text-2xl text-white shadow-md', item.bg]">
+              {{ item.icon }}
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">{{ item.title }}</h2>
+            <p class="mt-1 text-base leading-relaxed text-slate-600">{{ item.subtitle }}</p>
+          </article>
         </div>
       </section>
 
       <!-- Services -->
-      <section id="services" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-20">
+      <section id="services" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6">
         <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <p class="text-sm font-bold uppercase tracking-[.18em] text-blue-700">Explore our services</p>
-            <h2 class="mt-2 text-3xl font-black tracking-tight text-ink sm:text-4xl">Popular Digital Services</h2>
-            <p class="mt-3 max-w-2xl text-slate-500">
-              Browse service information and request assistance from one convenient place.
+            <p class="text-sm font-bold uppercase tracking-[.18em] text-emerald-600">{{ t.services.eyebrow }}</p>
+            <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">{{ t.services.title }}</h2>
+            <p class="mt-3 max-w-2xl text-base text-slate-600 sm:text-lg">
+              {{ t.services.desc }}
             </p>
           </div>
-          <a href="#all-services" class="font-bold text-blue-700 hover:text-blue-900">
-            View all services <span aria-hidden="true">→</span>
+          <a href="#all-services" class="text-base font-bold text-indigo-600 hover:text-indigo-800">
+            {{ t.services.viewAll }} <span aria-hidden="true">→</span>
           </a>
         </div>
 
@@ -376,239 +458,307 @@ const year = new Date().getFullYear()
             :key="category"
             type="button"
             :class="[
-              'rounded-full px-4 py-2 text-sm font-semibold transition',
+              'rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200',
               activeCategory === category
-                ? 'bg-navy text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300'
+                ? 'bg-gradient-to-r from-emerald-500 to-indigo-500 text-white shadow-lg shadow-indigo-500/25'
+                : 'border border-slate-200 bg-white/80 text-slate-600 backdrop-blur hover:-translate-y-0.5 hover:border-emerald-300 hover:text-emerald-700'
             ]"
             @click="activeCategory = category"
           >
-            {{ category === 'All' ? 'All Services' : category }}
+            {{ categoryLabel(category) }}
           </button>
         </div>
 
-        <div id="all-services" class="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div id="all-services" class="mt-8 grid scroll-mt-24 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <article
             v-for="(service, index) in filteredServices"
             :key="service.id"
-            class="service-card animate-fade-up rounded-2xl border border-slate-100 bg-white p-6 shadow-sm"
-            :style="{ animationDelay: `${index * 40}ms` }"
+            class="service-card animate-fade-up group relative overflow-hidden rounded-2xl border border-slate-200 bg-white/80 p-6 shadow-sm backdrop-blur"
+            :style="{ animationDelay: `${index * 50}ms` }"
           >
-            <div class="flex items-start justify-between">
-              <span class="grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-3xl">{{ service.icon }}</span>
-              <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">{{ service.tag }}</span>
+            <span
+              class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br from-emerald-300/40 to-indigo-300/40 blur-2xl transition duration-300 group-hover:scale-125"
+              aria-hidden="true"
+            />
+            <div class="relative flex items-start justify-between">
+              <span :class="['grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br text-3xl text-white shadow-md', iconGradient(service.category)]">{{ service.icon }}</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{{ service.tag }}</span>
             </div>
-            <h3 class="mt-5 text-xl font-extrabold text-ink">{{ service.title }}</h3>
-            <p class="mt-2 min-h-[72px] text-sm leading-6 text-slate-500">{{ service.description }}</p>
-            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-              <span class="text-xs font-semibold text-slate-400">{{ service.category }}</span>
+            <h3 class="relative mt-5 text-2xl font-bold text-slate-900">{{ service.title }}</h3>
+            <p class="relative mt-2 min-h-[84px] text-base leading-7 text-slate-600">{{ service.description }}</p>
+            <div class="relative mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+              <span class="text-sm font-semibold text-slate-400">{{ categoryLabel(service.category) }}</span>
               <button
                 type="button"
-                class="font-bold text-blue-700 hover:text-blue-900"
+                class="inline-flex items-center gap-1 text-base font-bold text-indigo-600 transition-all group-hover:gap-2 hover:text-indigo-800"
                 @click="openService(service)"
               >
-                View details <span aria-hidden="true">→</span>
+                {{ t.services.details }} <span aria-hidden="true">→</span>
               </button>
             </div>
           </article>
         </div>
 
-        <p v-if="filteredServices.length === 0" class="py-12 text-center text-slate-500">
-          No services found. Try another search.
+        <p v-if="filteredServices.length === 0" class="py-12 text-center text-base text-slate-500">
+          {{ t.services.noResults }}
         </p>
       </section>
 
       <!-- Schemes -->
-      <section id="schemes" class="scroll-mt-20 bg-[#eef5fc]">
-        <div class="mx-auto max-w-7xl px-4 py-20">
-          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p class="text-sm font-bold uppercase tracking-[.18em] text-blue-700">Public welfare information</p>
-              <h2 class="mt-2 text-3xl font-black text-ink sm:text-4xl">Government Schemes</h2>
-              <p class="mt-3 text-slate-500">Discover scheme details, eligibility and official application sources.</p>
-            </div>
-            <a href="#updates" class="font-bold text-blue-700">See latest updates →</a>
+      <section id="schemes" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-[.18em] text-emerald-600">{{ t.schemes.eyebrow }}</p>
+            <h2 class="mt-2 text-3xl font-extrabold text-slate-900 sm:text-5xl">{{ t.schemes.title }}</h2>
+            <p class="mt-3 max-w-2xl text-base text-slate-600 sm:text-lg">
+              {{ t.schemes.desc }}
+            </p>
           </div>
-          <div class="mt-9 grid gap-5 md:grid-cols-3">
-            <article
-              v-for="scheme in schemes"
-              :key="scheme.title"
-              v-motion
-              :initial="{ opacity: 0, y: 24 }"
-              :visible-once="{ opacity: 1, y: 0, transition: { duration: 500, delay: scheme.delay } }"
-              class="rounded-2xl bg-white p-6 shadow-sm"
-            >
-              <div class="flex items-center justify-between">
-                <span :class="['grid h-12 w-12 place-items-center rounded-xl text-2xl', scheme.iconBg]">{{ scheme.icon }}</span>
-                <span :class="['rounded-full px-3 py-1 text-xs font-bold', scheme.badgeClass]">{{ scheme.badge }}</span>
-              </div>
-              <h3 class="mt-5 text-xl font-extrabold text-ink">{{ scheme.title }}</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-500">{{ scheme.description }}</p>
-              <a
-                class="mt-5 inline-flex font-bold text-blue-700 hover:text-blue-900"
-                :href="scheme.url"
-                target="_blank"
-                rel="noopener"
-              >
-                Official website ↗
-              </a>
-            </article>
-          </div>
-          <p class="mt-5 text-xs text-slate-500">
-            Scheme availability, eligibility and deadlines can change. Always verify details on the official government
-            portal.
-          </p>
+          <a href="#updates" class="text-base font-bold text-indigo-600 hover:text-indigo-800">{{ t.schemes.seeUpdates }} →</a>
         </div>
+        <div class="mt-9 grid gap-5 md:grid-cols-3">
+          <article
+            v-for="(scheme, index) in schemes"
+            :key="scheme.title"
+            v-motion
+            :initial="{ opacity: 0, y: 28 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 150 + index * 100 } }"
+            :hover="{ y: -6, transition: { duration: 200 } }"
+            class="group rounded-2xl border border-slate-200 bg-white/80 p-6 shadow-sm backdrop-blur"
+          >
+            <div class="flex items-center justify-between">
+              <span :class="['grid h-14 w-14 place-items-center rounded-2xl text-2xl text-white shadow-md transition duration-300 group-hover:rotate-3 group-hover:scale-110', scheme.iconBg]">{{ scheme.icon }}</span>
+              <span :class="['rounded-full px-3 py-1 text-xs font-bold', scheme.badgeClass]">{{ scheme.badge }}</span>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold text-slate-900">{{ scheme.title }}</h3>
+            <p class="mt-2 text-base leading-7 text-slate-600">{{ scheme.description }}</p>
+            <a
+              class="mt-5 inline-flex items-center gap-1 text-base font-bold text-indigo-600 transition-all hover:gap-2 hover:text-indigo-800"
+              :href="scheme.url"
+              target="_blank"
+              rel="noopener"
+            >
+              {{ t.schemes.official }} <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        </div>
+        <p class="mt-6 text-sm text-slate-500">
+          {{ t.schemes.note }}
+        </p>
       </section>
 
       <!-- Updates + track -->
-      <section id="updates" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-20">
+      <section id="updates" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6">
         <div class="grid gap-10 lg:grid-cols-[1.1fr_.9fr]">
           <div>
-            <p class="text-sm font-bold uppercase tracking-[.18em] text-blue-700">Stay informed</p>
-            <h2 class="mt-2 text-3xl font-black text-ink">Latest Updates</h2>
-            <div class="mt-7 divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white px-5 shadow-sm">
-              <article v-for="update in updates" :key="update.title" class="flex gap-4 py-5">
-                <span :class="['grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl', update.iconBg]">{{ update.icon }}</span>
+            <p class="text-sm font-bold uppercase tracking-[.18em] text-emerald-600">{{ t.updates.eyebrow }}</p>
+            <h2 class="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">{{ t.updates.title }}</h2>
+            <div
+              v-motion
+              :initial="{ opacity: 0, y: 24 }"
+              :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 150 } }"
+              class="mt-7 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white/80 px-5 shadow-sm backdrop-blur"
+            >
+              <article
+                v-for="update in updates"
+                :key="update.title"
+                class="flex gap-4 rounded-2xl py-5 transition duration-200 hover:translate-x-1"
+              >
+                <span :class="['grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-2xl text-white shadow-md', update.iconBg]">{{ update.icon }}</span>
                 <div>
-                  <span :class="['text-xs font-bold', update.labelClass]">{{ update.label }}</span>
-                  <h3 class="mt-1 font-bold text-ink">{{ update.title }}</h3>
-                  <p class="mt-1 text-sm text-slate-500">{{ update.description }}</p>
+                  <span :class="['text-xs font-bold tracking-wide', update.labelClass]">{{ update.label }}</span>
+                  <h3 class="mt-1 text-lg font-bold text-slate-900">{{ update.title }}</h3>
+                  <p class="mt-1 text-base leading-7 text-slate-600">{{ update.description }}</p>
                 </div>
               </article>
             </div>
           </div>
 
-          <div id="track" class="shadow-soft scroll-mt-20 rounded-3xl bg-navy p-7 text-white sm:p-9">
-            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-2xl">🔎</span>
-            <p class="mt-6 text-sm font-bold uppercase tracking-[.18em] text-blue-200">Application support</p>
-            <h2 class="mt-2 text-3xl font-black">Track Your Request</h2>
-            <p class="mt-3 text-sm leading-6 text-blue-100">
-              Enter the reference number shared by our service desk to check your request status.
+          <div
+            id="track"
+            v-motion
+            :initial="{ opacity: 0, y: 28 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 250 } }"
+            class="shadow-soft relative self-start scroll-mt-24 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-indigo-600 p-7 text-white sm:p-9"
+          >
+            <div class="animate-float-slow pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/20 blur-3xl" aria-hidden="true" />
+            <div class="animate-float pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-emerald-200/30 blur-3xl" aria-hidden="true" />
+            <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/20 text-2xl backdrop-blur">🔎</span>
+            <p class="relative mt-6 text-sm font-bold uppercase tracking-[.18em] text-emerald-50">{{ t.track.eyebrow }}</p>
+            <h2 class="relative mt-2 text-3xl font-extrabold sm:text-4xl">{{ t.track.title }}</h2>
+            <p class="relative mt-3 text-base leading-7 text-emerald-50">
+              {{ t.track.desc }}
             </p>
-            <form class="mt-7" @submit.prevent="submitTrack">
-              <label for="trackingId" class="mb-2 block text-sm font-semibold text-blue-50">
-                Application / Reference Number
+            <form class="relative mt-7" @submit.prevent="submitTrack">
+              <label for="trackingId" class="mb-2 block text-base font-semibold text-white">
+                {{ t.track.label }}
               </label>
               <input
                 id="trackingId"
                 v-model="trackingId"
                 required
-                class="w-full rounded-xl border border-white/20 bg-white px-4 py-3.5 text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:ring-4 focus:ring-blue-300/30"
-                placeholder="e.g. SS-2026-00125"
+                class="w-full rounded-xl border border-white/30 bg-white px-4 py-3.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:ring-4 focus:ring-white/30"
+                :placeholder="t.track.placeholder"
               />
-              <button type="submit" class="mt-3 w-full rounded-xl bg-amber-400 px-5 py-3.5 font-extrabold text-slate-950 hover:bg-amber-300">
-                Check Status
+              <button
+                type="submit"
+                class="mt-3 w-full rounded-xl bg-white px-5 py-3.5 text-base font-extrabold text-indigo-700 shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-95"
+              >
+                {{ t.track.button }}
               </button>
             </form>
-            <p v-if="trackMessage" class="mt-4 rounded-xl bg-white/10 p-3 text-sm text-blue-50">{{ trackMessage }}</p>
-            <p class="mt-5 text-xs text-blue-200">Demo only: connect this form to your application-status API.</p>
+            <p v-if="trackMessage" class="relative mt-4 rounded-xl bg-white/15 p-3 text-sm text-white backdrop-blur">{{ trackMessage }}</p>
+            <p class="relative mt-5 text-sm text-emerald-50/80">{{ t.track.note }}</p>
           </div>
         </div>
       </section>
 
       <!-- How it works -->
-      <section id="about" class="scroll-mt-20 bg-white">
-        <div class="mx-auto max-w-7xl px-4 py-20">
-          <div class="mx-auto max-w-2xl text-center">
-            <p class="text-sm font-bold uppercase tracking-[.18em] text-blue-700">Simple process</p>
-            <h2 class="mt-2 text-3xl font-black text-ink sm:text-4xl">How It Works</h2>
-            <p class="mt-3 text-slate-500">
-              A clear process helps visitors understand what happens after they submit a request.
-            </p>
-          </div>
-          <div class="mt-12 grid gap-8 md:grid-cols-3">
-            <div
-              v-for="(step, index) in steps"
-              :key="step.title"
-              v-motion
-              :initial="{ opacity: 0, y: 24 }"
-              :visible-once="{ opacity: 1, y: 0, transition: { duration: 500, delay: index * 120 } }"
-              class="text-center"
-            >
-              <div :class="['mx-auto grid h-16 w-16 place-items-center rounded-2xl text-2xl', step.iconBg]">{{ step.icon }}</div>
-              <p class="mt-4 text-xs font-black uppercase tracking-widest text-blue-700">Step {{ step.number }}</p>
-              <h3 class="mt-2 text-xl font-extrabold text-ink">{{ step.title }}</h3>
-              <p class="mt-2 text-sm leading-6 text-slate-500">{{ step.description }}</p>
+      <section id="about" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="text-sm font-bold uppercase tracking-[.18em] text-emerald-600">{{ t.steps.eyebrow }}</p>
+          <h2 class="mt-2 text-3xl font-extrabold text-slate-900 sm:text-5xl">{{ t.steps.title }}</h2>
+          <p class="mt-3 text-base text-slate-600 sm:text-lg">
+            {{ t.steps.desc }}
+          </p>
+        </div>
+        <div class="mt-12 grid gap-6 md:grid-cols-3">
+          <div
+            v-for="(step, index) in steps"
+            :key="step.title"
+            v-motion
+            :initial="{ opacity: 0, y: 28 }"
+            :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 150 + index * 120 } }"
+            :hover="{ y: -6, transition: { duration: 200 } }"
+            class="rounded-2xl border border-slate-200 bg-white/80 p-6 text-center shadow-sm backdrop-blur"
+          >
+            <div :class="['mx-auto grid h-16 w-16 place-items-center rounded-2xl text-3xl shadow-lg', step.iconBg]">
+              {{ step.icon }}
             </div>
+            <p class="mt-4 text-xs font-bold uppercase tracking-widest text-emerald-600">{{ t.steps.step }} {{ step.number }}</p>
+            <h3 class="mt-2 text-2xl font-bold text-slate-900">{{ step.title }}</h3>
+            <p class="mt-2 text-base leading-7 text-slate-600">{{ step.description }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Location (Google Maps) -->
+      <section id="location" class="mx-auto max-w-6xl scroll-mt-24 px-4 pb-4 sm:px-6">
+        <div
+          v-motion
+          :initial="{ opacity: 0, y: 28 }"
+          :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 250 } }"
+          class="grid gap-6 overflow-hidden rounded-2xl border border-slate-200 bg-white/80 p-5 shadow-sm backdrop-blur sm:p-6 lg:grid-cols-[.85fr_1.15fr] lg:items-center"
+        >
+          <div class="px-1 sm:px-2">
+            <p class="text-sm font-bold uppercase tracking-[.18em] text-emerald-600">{{ t.location.eyebrow }}</p>
+            <h2 class="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">{{ t.location.title }}</h2>
+            <p class="mt-3 flex items-start gap-2 text-base leading-7 text-slate-600 sm:text-lg">
+              <span aria-hidden="true">📍</span>
+              <span>{{ locationName }}</span>
+            </p>
+            <a
+              :href="locationUrl"
+              target="_blank"
+              rel="noopener"
+              class="group relative mt-6 inline-flex items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-500/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/30 active:scale-95"
+            >
+              <span class="relative z-10">{{ t.location.button }} <span class="ml-1 inline-block transition group-hover:translate-x-1">↗</span></span>
+              <span class="animate-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/30 blur-md" aria-hidden="true" />
+            </a>
+          </div>
+          <div class="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+            <iframe
+              :src="mapEmbedUrl"
+              :title="`${t.location.iframeTitle}: ${locationName}`"
+              class="h-72 w-full sm:h-80"
+              style="border: 0"
+              loading="lazy"
+              allowfullscreen
+              referrerpolicy="no-referrer-when-downgrade"
+            />
           </div>
         </div>
       </section>
 
       <!-- CTA -->
-      <section class="mx-auto max-w-7xl px-4 py-16">
+      <section class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div
-          class="flex flex-col gap-7 overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 to-sky-600 px-7 py-10 text-white sm:px-12 sm:py-12 md:flex-row md:items-center md:justify-between"
+          v-motion
+          :initial="{ opacity: 0, y: 24 }"
+          :enter="{ opacity: 1, y: 0, transition: { duration: 500, delay: 100 } }"
+          class="animate-gradient-x relative flex flex-col gap-7 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 bg-[length:200%_200%] px-7 py-10 text-white shadow-2xl shadow-indigo-500/25 sm:px-12 sm:py-12 md:flex-row md:items-center md:justify-between"
         >
-          <div>
-            <h2 class="text-2xl font-black sm:text-3xl">Need help finding the right service?</h2>
-            <p class="mt-2 max-w-xl text-blue-100">
-              Contact our support team for information about available services and the application process.
+          <div class="animate-float pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/20 blur-3xl" aria-hidden="true" />
+          <div class="animate-float-slow pointer-events-none absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-emerald-200/30 blur-3xl" aria-hidden="true" />
+          <div class="relative">
+            <h2 class="text-3xl font-extrabold sm:text-4xl">{{ t.ctaBlock.title }}</h2>
+            <p class="mt-2 max-w-xl text-base text-emerald-50 sm:text-lg">
+              {{ t.ctaBlock.desc }}
             </p>
           </div>
           <a
             href="#contact"
-            class="inline-flex shrink-0 justify-center rounded-xl bg-white px-6 py-3.5 font-extrabold text-blue-800 hover:bg-blue-50"
+            class="relative inline-flex shrink-0 justify-center rounded-xl bg-white px-6 py-3.5 text-base font-extrabold text-indigo-700 shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 active:scale-95"
           >
-            Contact Support →
+            {{ t.ctaBlock.button }} →
           </a>
         </div>
       </section>
     </main>
 
     <!-- Footer -->
-    <footer id="contact" class="bg-[#0c2344] text-blue-100">
-      <div class="mx-auto max-w-7xl px-4 py-14">
+    <footer id="contact" class="relative overflow-hidden border-t border-slate-200 bg-white/70 backdrop-blur">
+      <div class="h-1 w-full bg-gradient-to-r from-emerald-400 via-indigo-400 to-fuchsia-400" aria-hidden="true" />
+      <div class="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-emerald-200/40 blur-3xl" aria-hidden="true" />
+      <div class="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-indigo-200/40 blur-3xl" aria-hidden="true" />
+      <div class="relative mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div class="lg:col-span-2">
             <div class="flex items-center gap-3">
-              <span class="grid h-11 w-11 place-items-center rounded-2xl bg-white text-xl font-black text-navy">S</span>
-              <span class="text-2xl font-black text-white">SevaSetu</span>
+              <span class="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-indigo-500 text-xl font-black text-white shadow-lg shadow-indigo-500/25">S</span>
+              <span class="text-2xl font-extrabold tracking-tight text-slate-900">Seva<span class="text-gradient-brand">Setu</span></span>
             </div>
-            <p class="mt-4 max-w-md text-sm leading-7 text-blue-200">
-              A digital service information and assistance portal. We help visitors discover services and understand the
-              steps involved in applying through the appropriate official channels.
+            <p class="mt-4 max-w-md text-base leading-7 text-slate-600">
+              {{ t.footer.desc }}
             </p>
           </div>
           <div>
-            <h3 class="font-extrabold text-white">Quick Links</h3>
-            <ul class="mt-4 space-y-3 text-sm">
-              <li><a class="hover:text-amber-300" href="#services">All Services</a></li>
-              <li><a class="hover:text-amber-300" href="#schemes">Government Schemes</a></li>
-              <li><a class="hover:text-amber-300" href="#updates">Latest Updates</a></li>
-              <li><a class="hover:text-amber-300" href="#track">Track Request</a></li>
+            <h3 class="text-lg font-bold text-slate-900">{{ t.footer.quickLinks }}</h3>
+            <ul class="mt-4 space-y-3 text-base text-slate-600">
+              <li><a class="transition hover:text-emerald-600" href="#services">{{ t.footer.links.services }}</a></li>
+              <li><a class="transition hover:text-emerald-600" href="#schemes">{{ t.footer.links.schemes }}</a></li>
+              <li><a class="transition hover:text-emerald-600" href="#updates">{{ t.footer.links.updates }}</a></li>
+              <li><a class="transition hover:text-emerald-600" href="#track">{{ t.footer.links.track }}</a></li>
+              <li><a class="transition hover:text-emerald-600" href="#location">{{ t.footer.links.location }}</a></li>
             </ul>
           </div>
           <div>
-            <h3 class="font-extrabold text-white">Contact Details</h3>
-            <ul class="mt-4 space-y-3 text-sm">
-              <li>👤 Owner &amp; Admin: {{ ownerName }}</li>
-              <li>📍 Your business address</li>
+            <h3 class="text-lg font-bold text-slate-900">{{ t.footer.contact }}</h3>
+            <ul class="mt-4 space-y-3 text-base text-slate-600">
+              <li>👤 {{ t.footer.ownerLabel }}: {{ ownerName }}</li>
               <li>
-                <a class="hover:text-amber-300" :href="whatsappHref" target="_blank" rel="noopener">
-                  ☎ +91 63925 76716 (WhatsApp)
+                <a class="transition hover:text-emerald-600" :href="locationUrl" target="_blank" rel="noopener">
+                  📍 {{ locationName }} ({{ t.footer.mapsSuffix }})
+                </a>
+              </li>
+              <li>
+                <a class="transition hover:text-emerald-600" :href="whatsappHref" target="_blank" rel="noopener">
+                  ☎ {{ phoneDisplay }} (WhatsApp)
                 </a>
               </li>
               <li>✉ support@example.com</li>
-              <li>🕘 Mon – Sat, 10:00 AM – 6:00 PM</li>
+              <li>🕘 {{ t.footer.hours }}</li>
             </ul>
           </div>
         </div>
-        <div class="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-blue-200 md:flex-row md:items-center md:justify-between">
-          <p>© {{ year }} SevaSetu. All rights reserved.</p>
+        <div class="mt-12 flex flex-col gap-4 border-t border-slate-200 pt-6 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
+          <p>© {{ year }} SevaSetu. {{ t.footer.rights }}</p>
           <div class="flex flex-wrap gap-5">
-            <a href="#" class="hover:text-white">Privacy Policy</a>
-            <a href="#" class="hover:text-white">Terms &amp; Conditions</a>
-            <a href="#" class="hover:text-white">Disclaimer</a>
+            <a href="#" class="transition hover:text-slate-900">{{ t.footer.legal.privacy }}</a>
+            <a href="#" class="transition hover:text-slate-900">{{ t.footer.legal.terms }}</a>
           </div>
         </div>
-        <p class="mt-5 max-w-5xl text-[11px] leading-5 text-blue-300/80">
-          Disclaimer: This is an independent service-assistance website template and is not a government website. It is
-          not affiliated with UIDAI or any government department. Government logos, emblems and official marks must not be
-          used in a way that implies government ownership or endorsement. Aadhaar enrolment/update and other regulated
-          services must only be performed through authorised channels. Never collect Aadhaar OTPs, biometrics, passwords
-          or unnecessary identity documents through an ordinary website form.
-        </p>
       </div>
     </footer>
 
@@ -621,41 +771,40 @@ const year = new Date().getFullYear()
       aria-labelledby="modalTitle"
       @click.self="closeModal"
     >
-      <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      <div class="animate-fade-up w-full max-w-lg rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-2xl shadow-indigo-500/20 backdrop-blur sm:p-8">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-blue-700">Service information</p>
-            <h2 id="modalTitle" class="mt-2 text-2xl font-black text-ink">{{ selectedService.title }}</h2>
+            <p class="text-xs font-bold uppercase tracking-widest text-emerald-600">{{ t.modal.eyebrow }}</p>
+            <h2 id="modalTitle" class="mt-2 text-3xl font-extrabold text-slate-900">{{ selectedService.title }}</h2>
           </div>
           <button
             type="button"
             class="rounded-xl bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
-            aria-label="Close"
+            :aria-label="t.modal.close"
             @click="closeModal"
           >
             ✕
           </button>
         </div>
-        <p class="mt-4 text-sm leading-7 text-slate-600">{{ selectedService.description }}</p>
-        <div class="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>Before you proceed:</strong> Check eligibility, required documents, fees and the official portal.
-          Availability and rules may change.
+        <p class="mt-4 text-base leading-7 text-slate-600">{{ selectedService.description }}</p>
+        <div class="mt-5 rounded-xl bg-amber-50 p-4 text-base text-amber-900">
+          <strong>{{ t.modal.before }}</strong> {{ t.modal.beforeText }}
         </div>
         <div class="mt-6 flex flex-wrap gap-3">
           <a
             :href="selectedService.officialUrl"
             target="_blank"
             rel="noopener"
-            class="rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-blue-800"
+            class="rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-5 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-90 active:scale-95"
           >
-            Visit official portal ↗
+            {{ t.modal.visit }} ↗
           </a>
           <button
             type="button"
-            class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+            class="rounded-xl border border-slate-200 px-5 py-3 text-base font-bold text-slate-700 hover:bg-slate-50"
             @click="closeModal"
           >
-            Close
+            {{ t.modal.close }}
           </button>
         </div>
       </div>

@@ -15,6 +15,28 @@
   --animate-float-slow: float 12s ease-in-out infinite;
   --animate-fade-up: fade-up 0.5s ease-out both;
   --animate-bounce-dot: bounce-dot 1.2s ease-in-out infinite;
+  --animate-gradient-x: gradient-x 8s ease infinite;
+  --animate-shine: shine 2.4s ease-in-out infinite;
+
+  @keyframes gradient-x {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes shine {
+    0% {
+      transform: translateX(-120%) skewX(-12deg);
+    }
+    60%,
+    100% {
+      transform: translateX(220%) skewX(-12deg);
+    }
+  }
 
   @keyframes float {
     0%,
@@ -54,10 +76,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* 18px base so every rem-based Tailwind text size feels bigger and easier to read */
+    font-size: 112.5%;
   }
 
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 110% -10%, rgba(99, 102, 241, 0.07), transparent 60%),
+      radial-gradient(50rem 26rem at -10% 10%, rgba(16, 185, 129, 0.07), transparent 60%);
+    background-attachment: fixed;
   }
 }
 
@@ -70,12 +98,45 @@
   }
 
   .service-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   }
 
   .service-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 34px rgba(20, 54, 95, 0.12);
+    transform: translateY(-6px);
+    border-color: rgba(129, 140, 248, 0.45);
+    box-shadow: 0 20px 40px rgba(20, 54, 95, 0.14);
+  }
+
+  /* Frosted card used on light sections */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+
+  /* Small lift + soft glow on hover (works on any card/button) */
+  .card-lift {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 38px rgba(20, 54, 95, 0.13);
+  }
+
+  /* Gradient text helpers */
+  .text-gradient-warm {
+    background-image: linear-gradient(90deg, #fcd34d, #fef08a, #6ee7b7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-brand {
+    background-image: linear-gradient(90deg, #10b981, #6366f1);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .modal-backdrop {
