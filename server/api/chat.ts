@@ -45,7 +45,9 @@ export default defineEventHandler(async (event) => {
   const result = streamText({
     model: provider.chatModel(model),
     system: SYSTEM_PROMPT,
-    messages: await convertToModelMessages(messages)
+    messages: await convertToModelMessages(messages),
+    // Fail fast: provider ke error ko retry karke 60s tak latkao mat
+    maxRetries: 0
   })
 
   const stream = toUIMessageStream({
@@ -54,16 +56,21 @@ export default defineEventHandler(async (event) => {
     onError: (error) => {
       console.error('[api/chat]', error)
       const status = (error as { statusCode?: number }).statusCode
+      // Short provider reason for debugging (status + message only, never the API key)
+      const reason = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 240)
       if (status === 401 || status === 403) {
-        return 'AI provider ne API key reject kar di (401/403). .env mein NUXT_AI_API_KEY check karo.'
+        return `AI provider ne API key reject kar di (${status}). .env / Vercel mein NUXT_AI_API_KEY check karo.`
+      }
+      if (status === 400) {
+        return `Provider ne request reject ki (400). API key ya setting galat ho sakti hai. Detail: ${reason}`
       }
       if (status === 404) {
-        return 'Model ya base URL galat lag raha hai. NUXT_AI_MODEL / NUXT_AI_BASE_URL check karo.'
+        return `Model ya base URL galat lag raha hai (404). NUXT_AI_MODEL / NUXT_AI_BASE_URL check karo. Detail: ${reason}`
       }
       if (status === 429) {
-        return 'Provider ki rate limit lag gayi hai. Thodi der baad try karo.'
+        return 'Provider ki rate limit lag gayi hai (429). Thodi der baad try karo.'
       }
-      return 'Sorry, the AI response could not be generated. Please try again.'
+      return `Sorry, the AI response could not be generated. Please try again. (${status ?? 'no status'}: ${reason})`
     }
   })
 
