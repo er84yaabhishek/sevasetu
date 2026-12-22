@@ -37,6 +37,11 @@ const suggestions = computed(() => t.value.chat.suggestions)
 // Ready-to-show WhatsApp handoff labels with {owner} filled in
 const waHelpText = computed(() => t.value.chat.waHelp.replace('{owner}', ownerName.value))
 const waCtaText = computed(() => t.value.chat.waCta.replace('{owner}', ownerName.value))
+const waPanelText = computed(() => t.value.chat.waPanelText.replace('{owner}', ownerName.value))
+
+// Static hosting (GitHub Pages) has no /api/chat server route: NUXT_PUBLIC_CHAT_API_ENABLED=false
+// makes the widget a WhatsApp-only assistant (tap a question -> opens WhatsApp with it prefilled).
+const chatApiEnabled = computed(() => String(config.public.chatApiEnabled ?? 'true') !== 'false')
 
 // rawTextOf / displayTextOf / needsHuman / WHATSAPP_ICON / buildWhatsAppLink are
 // auto-imported from app/utils/chat.ts
@@ -55,13 +60,13 @@ function whatsappLink(question = ''): string {
 
 function submit() {
   const text = input.value.trim()
-  if (!text || isBusy.value) return
+  if (!text || isBusy.value || !chatApiEnabled.value) return
   sendMessage({ text })
   input.value = ''
 }
 
 function sendSuggestion(text: string) {
-  if (isBusy.value) return
+  if (isBusy.value || !chatApiEnabled.value) return
   sendMessage({ text })
 }
 
@@ -111,7 +116,7 @@ watch(isOpen, async (open) => {
             <div>
               <p class="text-sm font-semibold leading-tight">{{ t.chat.title }}</p>
               <p class="text-[11px] text-white/80">
-                {{ isBusy ? t.chat.typing : t.chat.online }}
+                {{ isBusy ? t.chat.typing : chatApiEnabled ? t.chat.online : t.chat.waStatus }}
               </p>
             </div>
           </div>
@@ -131,18 +136,33 @@ watch(isOpen, async (open) => {
         <div ref="messagesEl" class="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-4">
           <div v-if="messages.length === 0" class="space-y-3">
             <p class="text-sm text-slate-600">
-              {{ t.chat.greeting }}
+              {{ chatApiEnabled ? t.chat.greeting : waPanelText }}
             </p>
             <div class="flex flex-col gap-2">
-              <button
-                v-for="s in suggestions"
-                :key="s"
-                type="button"
-                class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50"
-                @click="sendSuggestion(s)"
-              >
-                {{ s }}
-              </button>
+              <template v-if="chatApiEnabled">
+                <button
+                  v-for="s in suggestions"
+                  :key="s"
+                  type="button"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50"
+                  @click="sendSuggestion(s)"
+                >
+                  {{ s }}
+                </button>
+              </template>
+              <template v-else>
+                <a
+                  v-for="s in suggestions"
+                  :key="s"
+                  :href="whatsappLink(s)"
+                  target="_blank"
+                  rel="noopener"
+                  class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50"
+                >
+                  <span>{{ s }}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </template>
             </div>
             <a
               :href="whatsappLink()"
@@ -225,8 +245,8 @@ watch(isOpen, async (open) => {
           </div>
         </div>
 
-        <!-- Input -->
-        <form class="flex items-end gap-2 border-t border-slate-200 bg-white p-3" @submit.prevent="submit">
+        <!-- Input (AI mode only; on static hosting users chat on WhatsApp instead) -->
+        <form v-if="chatApiEnabled" class="flex items-end gap-2 border-t border-slate-200 bg-white p-3" @submit.prevent="submit">
           <textarea
             ref="inputEl"
             v-model="input"
@@ -273,7 +293,10 @@ watch(isOpen, async (open) => {
         class="pointer-events-none absolute inset-0 -z-10 animate-ping rounded-full bg-emerald-400/50 [animation-duration:2.5s]"
         aria-hidden="true"
       />
-      <svg v-if="!isOpen" viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg v-if="!isOpen && !chatApiEnabled" viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor" aria-hidden="true">
+        <path :d="WHATSAPP_ICON" />
+      </svg>
+      <svg v-else-if="!isOpen" viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
       </svg>
       <svg v-else viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">

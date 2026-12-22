@@ -69,6 +69,15 @@ Ye template serverless hosting ke liye ready hai. `/api/chat` route automaticall
 
 > **Note:** GitHub Pages sirf static files host karta hai, wahan `/api/chat` nahi chalega. Isliye chatbot ke liye Vercel/Netlify/Cloudflare Pages jaisi serverless hosting use karo.
 
+### GitHub Pages (free static link)
+
+`.github/workflows/deploy-pages.yml` har `master` push par `nuxt generate` chala kar site GitHub Pages par deploy karta hai:
+
+- Link: `https://er84yaabhishek.github.io/sevasetu/`
+- Pehli baar repo mein **Settings → Pages → Build and deployment → Source: GitHub Actions** select karna hoga (workflow khud bhi enable karne ki koshish karta hai).
+- Build `NUXT_APP_BASE_URL=/sevasetu/` aur `NUXT_PUBLIC_CHAT_API_ENABLED=false` ke saath hota hai: Pages par server nahi hota, isliye chat widget wahan **WhatsApp-only assistant** ban jata hai (sawal chuno → WhatsApp khulta hai sawal prefill ke saath). AI wala chatbot Vercel/Netlify par hi chalega (wahan default `true` hai).
+- Repo ka naam badle to workflow mein `NUXT_APP_BASE_URL` bhi badalna hoga.
+
 ## Structure
 
 ```

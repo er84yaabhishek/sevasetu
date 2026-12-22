@@ -190,6 +190,9 @@ const en = {
     ],
     waHelp: 'No answer? Chat with {owner} (Admin) on WhatsApp',
     waCta: 'Chat with {owner} (Admin) on WhatsApp',
+    waStatus: 'Available on WhatsApp',
+    waPanelText:
+      'The AI assistant is not available on this version of the site. Pick a question below or message {owner} (Admin) directly on WhatsApp.',
     placeholder: 'Type your message…',
     open: 'Open AI chat',
     close: 'Close AI chat',
@@ -394,6 +397,9 @@ const hi: Dict = {
     ],
     waHelp: 'जवाब न मिले? {owner} (एडमिन) से WhatsApp पर बात करें',
     waCta: '{owner} (एडमिन) से WhatsApp पर बात करें',
+    waStatus: 'WhatsApp पर उपलब्ध',
+    waPanelText:
+      'इस वर्शन में AI सहायक उपलब्ध नहीं है। नीचे कोई सवाल चुनें या सीधे WhatsApp पर {owner} (एडमिन) को संदेश भेजें।',
     placeholder: 'अपना संदेश लिखें…',
     open: 'AI चैट खोलें',
     close: 'AI चैट बंद करें',

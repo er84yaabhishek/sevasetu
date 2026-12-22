@@ -1,0 +1,69 @@
+name: Deploy to GitHub Pages
+
+# Static build (nuxt generate) -> GitHub Pages.
+# Live URL: https://<github-username>.github.io/<repo-name>/
+# Note: GitHub Pages has no server, so the AI chat API (/api/chat) is disabled here
+# (NUXT_PUBLIC_CHAT_API_ENABLED=false) and the chat widget works as a WhatsApp assistant.
+# For the AI chatbot, deploy the same repo on Vercel/Netlify (there the default true is used).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate static site
+        run: npm run generate
+        env:
+          # Project site lives at /<repo-name>/ — must match the repository name
+          NUXT_APP_BASE_URL: /sevasetu/
+          # Static hosting: no /api/chat, so the chat widget becomes WhatsApp-only
+          NUXT_PUBLIC_CHAT_API_ENABLED: "false"
+
+      - name: Disable Jekyll processing
+        run: touch .output/public/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
