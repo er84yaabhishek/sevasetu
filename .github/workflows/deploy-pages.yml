@@ -47,10 +47,9 @@ jobs:
       - name: Disable Jekyll processing
         run: touch .output/public/.nojekyll
 
+      # Pages must be enabled once in repo Settings -> Pages -> Source: GitHub Actions
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
