@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { useChat } from '@ai-sdk/vue'
-import type { UIMessage } from 'ai'
 
 const { isOpen } = useChatWidget()
+const config = useRuntimeConfig()
+
+// Admin / WhatsApp handoff config (runtimeConfig.public in nuxt.config.ts)
+const ownerName = computed(() => String(config.public.ownerName || 'Ashutosh Tiware'))
+const whatsappNumber = computed(() => String(config.public.whatsappNumber || '916392576716').replace(/\D/g, ''))
 
 const input = ref('')
 const messagesEl = ref<HTMLElement | null>(null)
@@ -14,18 +18,38 @@ const { messages, sendMessage, status, error, stop, regenerate } = useChat({
 
 const isBusy = computed(() => status.value === 'submitted' || status.value === 'streaming')
 
+// The SDK puts the raw response body into error.message, which for our API is
+// JSON like { "statusMessage": "...", "message": "..." }. Show the clean text.
+const errorText = computed(() => {
+  const raw = error.value?.message || ''
+  try {
+    const parsed = JSON.parse(raw) as { statusMessage?: string; message?: string }
+    return parsed.statusMessage || parsed.message || raw
+  } catch {
+    return raw || 'Unknown error'
+  }
+})
+
 const suggestions = [
-  'Nuxt 4 kya hai?',
-  'Tailwind CSS v4 kaise use karein?',
-  'Is project ka structure samjhao'
+  'Aadhaar services ke baare mein batao',
+  'Scholarship form kaise bharein?',
+  'Income certificate ke liye kya chahiye?'
 ]
 
-function textOf(message: UIMessage): string {
-  return message.parts
-    .filter((part) => part.type === 'text')
-    .map((part) => part.text)
-    .join('')
+// rawTextOf / displayTextOf / needsHuman / WHATSAPP_ICON / buildWhatsAppLink are
+// auto-imported from app/utils/chat.ts
+
+const lastUserQuestion = computed(() => {
+  const userMessages = messages.value.filter((message) => message.role === 'user')
+  const last = userMessages[userMessages.length - 1]
+  return last ? rawTextOf(last) : ''
+})
+
+// wa.me link to the admin's WhatsApp, with the user's question prefilled
+function whatsappLink(question = ''): string {
+  return buildWhatsAppLink(whatsappNumber.value, ownerName.value, question)
 }
+
 
 function submit() {
   const text = input.value.trim()
@@ -105,7 +129,8 @@ watch(isOpen, async (open) => {
         <div ref="messagesEl" class="flex-1 space-y-3 overflow-y-auto bg-slate-50 px-4 py-4">
           <div v-if="messages.length === 0" class="space-y-3">
             <p class="text-sm text-slate-600">
-              Namaste! 👋 Main is app ka AI assistant hoon. Nuxt, Tailwind ya is project ke baare mein kuch bhi pucho.
+              Namaste! 👋 Main is website ka AI assistant hoon. Services, schemes ya is website ke baare mein kuch bhi
+              pucho.
             </p>
             <div class="flex flex-col gap-2">
               <button
@@ -118,26 +143,53 @@ watch(isOpen, async (open) => {
                 {{ s }}
               </button>
             </div>
+            <a
+              :href="whatsappLink()"
+              target="_blank"
+              rel="noopener"
+              class="flex items-center gap-2 rounded-xl bg-[#25D366]/10 px-3 py-2 text-sm font-semibold text-[#128C4B] transition hover:bg-[#25D366]/20"
+            >
+              <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true">
+                <path :d="WHATSAPP_ICON" />
+              </svg>
+              Answer na mile? {{ ownerName }} (Admin) se WhatsApp par baat karo
+            </a>
           </div>
 
           <template v-for="message in messages" :key="message.id">
             <div :class="message.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
-              <div
-                :class="[
-                  'max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
-                  message.role === 'user'
-                    ? 'rounded-br-md bg-gradient-to-br from-emerald-500 to-indigo-500 text-white'
-                    : 'rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm'
-                ]"
-              >
-                <template v-if="textOf(message)">
-                  {{ textOf(message) }}
-                </template>
-                <span v-else-if="message.role === 'assistant'" class="flex items-center gap-1 py-1">
-                  <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400" />
-                  <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400 [animation-delay:150ms]" />
-                  <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400 [animation-delay:300ms]" />
-                </span>
+              <div class="flex max-w-[85%] flex-col items-start gap-2">
+                <div
+                  :class="[
+                    'max-w-full whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
+                    message.role === 'user'
+                      ? 'self-end rounded-br-md bg-gradient-to-br from-emerald-500 to-indigo-500 text-white'
+                      : 'rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm'
+                  ]"
+                >
+                  <template v-if="displayTextOf(message)">
+                    {{ displayTextOf(message) }}
+                  </template>
+                  <span v-else-if="message.role === 'assistant'" class="flex items-center gap-1 py-1">
+                    <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400" />
+                    <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400 [animation-delay:150ms]" />
+                    <span class="animate-bounce-dot h-1.5 w-1.5 rounded-full bg-slate-400 [animation-delay:300ms]" />
+                  </span>
+                </div>
+
+                <!-- AI could not answer: hand the user over to the admin on WhatsApp -->
+                <a
+                  v-if="needsHuman(message)"
+                  :href="whatsappLink(lastUserQuestion)"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-95"
+                >
+                  <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true">
+                    <path :d="WHATSAPP_ICON" />
+                  </svg>
+                  {{ ownerName }} (Admin) se WhatsApp par baat karo
+                </a>
               </div>
             </div>
           </template>
@@ -145,17 +197,30 @@ watch(isOpen, async (open) => {
           <!-- Error -->
           <div v-if="error" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
             <p class="font-semibold">Response nahi mila.</p>
-            <p class="mt-0.5 break-words">
-              Check karo ki <code class="rounded bg-red-100 px-1">.env</code> mein
-              <code class="rounded bg-red-100 px-1">NUXT_AI_API_KEY</code> set hai aur server restart hai.
+            <p class="mt-0.5 break-words">{{ errorText }}</p>
+            <p class="mt-1 text-red-600/80">
+              Key ya settings badli ho to server restart karo (<code class="rounded bg-red-100 px-1">npm run dev</code>).
             </p>
-            <button
-              type="button"
-              class="mt-2 rounded-lg bg-red-600 px-2.5 py-1 font-medium text-white transition hover:bg-red-700"
-              @click="regenerate()"
-            >
-              Retry
-            </button>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="rounded-lg bg-red-600 px-2.5 py-1 font-medium text-white transition hover:bg-red-700"
+                @click="regenerate()"
+              >
+                Retry
+              </button>
+              <a
+                :href="whatsappLink(lastUserQuestion)"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-2.5 py-1 font-semibold text-white transition hover:brightness-95"
+              >
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="currentColor" aria-hidden="true">
+                  <path :d="WHATSAPP_ICON" />
+                </svg>
+                {{ ownerName }} (Admin) se WhatsApp par baat karo
+              </a>
+            </div>
           </div>
         </div>
 

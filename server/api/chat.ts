@@ -7,9 +7,13 @@ import {
 } from 'ai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 
-const SYSTEM_PROMPT = `You are a friendly assistant inside the "SevsetuVue" web app.
-The app is built with Nuxt 4 (Vue 3 + TypeScript), Tailwind CSS v4, @vueuse/motion for animations, and the Vercel AI SDK for this chat.
-Reply in the same language the user writes in (Hindi, Hinglish, or English). Keep answers short and helpful.`
+const SYSTEM_PROMPT = `You are a friendly assistant on the "SevaSetu" website (a digital services portal built with Nuxt 4, Vue 3, TypeScript, Tailwind CSS v4, @vueuse/motion and the Vercel AI SDK).
+The site helps visitors discover government & digital services (Aadhaar, PAN, voter ID, income/caste/domicile certificates, government job forms, scholarships, ration card, bill payments, passport, driving licence), explore welfare schemes and request application assistance.
+The website owner and admin is Ashutosh Tiware. Phone numbers, addresses and emails shown on the site (other than the admin WhatsApp handoff) are placeholders; never invent contact details, fees, deadlines or eligibility rules.
+
+Reply in the same language the user writes in (Hindi, Hinglish, or English). Keep answers short and helpful.
+
+IMPORTANT — human handoff: If you are not sure about the answer, the question is outside this website's topics, or the user needs a human (application status, payments, complaints, personal details), do NOT guess. Briefly say you are not sure and that you will connect them to Ashutosh Tiware (admin) on WhatsApp, and end your reply with the exact token [[WHATSAPP]] on its own line. The website shows a WhatsApp button to the user when you include that token.`
 
 export default defineEventHandler(async (event) => {
   const body = await readBody<{ messages?: UIMessage[] }>(event)
@@ -28,7 +32,7 @@ export default defineEventHandler(async (event) => {
   if (!apiKey && !isLocal) {
     throw createError({
       statusCode: 500,
-      statusMessage: 'AI is not configured: set NUXT_AI_API_KEY in your .env file'
+      statusMessage: 'AI is not configured: NUXT_AI_API_KEY is missing. Add it to .env and restart the server.'
     })
   }
 
@@ -49,6 +53,16 @@ export default defineEventHandler(async (event) => {
     originalMessages: messages,
     onError: (error) => {
       console.error('[api/chat]', error)
+      const status = (error as { statusCode?: number }).statusCode
+      if (status === 401 || status === 403) {
+        return 'AI provider ne API key reject kar di (401/403). .env mein NUXT_AI_API_KEY check karo.'
+      }
+      if (status === 404) {
+        return 'Model ya base URL galat lag raha hai. NUXT_AI_MODEL / NUXT_AI_BASE_URL check karo.'
+      }
+      if (status === 429) {
+        return 'Provider ki rate limit lag gayi hai. Thodi der baad try karo.'
+      }
       return 'Sorry, the AI response could not be generated. Please try again.'
     }
   })

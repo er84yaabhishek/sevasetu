@@ -58,11 +58,12 @@ Ye template serverless hosting ke liye ready hai. `/api/chat` route automaticall
 ```
 app/
   app.vue                    # root component
-  assets/css/main.css        # Tailwind import + theme + keyframes
+  assets/css/main.css        # Tailwind import + theme (navy/ink colors) + keyframes
   components/ChatBot.vue     # floating AI chat widget
   composables/useChatWidget.ts
-  layouts/default.vue        # header, footer, chat widget
-  pages/index.vue            # animated landing page
+  data/services.ts           # SevaSetu services list + categories (TypeScript)
+  layouts/default.vue        # page wrapper + chat widget
+  pages/index.vue            # SevaSetu Digital Services Portal page
 server/
   api/chat.ts                # streaming chat endpoint (/api/chat)
 public/
@@ -75,3 +76,10 @@ nuxt.config.ts               # modules, runtimeConfig, tailwind vite plugin
 1. `ChatBot.vue` mein `useChat()` (from `@ai-sdk/vue`) default transport se `POST /api/chat` par messages bhejta hai.
 2. `server/api/chat.ts` `streamText()` + `createOpenAICompatible()` se model ko call karta hai aur UI message stream wapas karta hai.
 3. API key sirf server par rehti hai (`runtimeConfig`), browser mein kabhi expose nahi hoti.
+
+### WhatsApp handoff (admin)
+
+Agar AI ko answer nahi aata / user ko human chahiye, to system prompt model ko reply ke end mein `[[WHATSAPP]]` token lagwata hai. UI token hide karke **"Ashutosh Tiware (Admin) se WhatsApp par baat karo"** button dikhata hai jo `wa.me/916392576716` kholta hai (user ka sawal prefill ke saath). Error aane par bhi ye button dikhta hai.
+
+- Handoff logic: `app/utils/chat.ts` (`needsHuman`, `displayTextOf`, `buildWhatsAppLink`)
+- Naam/number badalne ke liye `.env` mein `NUXT_PUBLIC_OWNER_NAME` aur `NUXT_PUBLIC_WHATSAPP_NUMBER` (international format, `+` ke bina) set karo, ya `nuxt.config.ts` ke `runtimeConfig.public` mein default badlo.
