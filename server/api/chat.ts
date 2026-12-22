@@ -36,18 +36,26 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const providerName = 'sevsetuvue-chat'
   const provider = createOpenAICompatible({
-    name: 'sevsetuvue-chat',
+    name: providerName,
     baseURL,
     apiKey: apiKey || 'not-needed'
   })
+
+  // Gemini "thinking" models (3.x/4.x) default medium/high effort par 1-2 minute le lete hain.
+  // reasoning_effort "low" se simple chatbot answers 1-3 second me aa jaate hain.
+  // Override via NUXT_AI_REASONING_EFFORT (e.g. "minimal", "medium", "high", or "none" to disable).
+  const configuredEffort = String(config.aiReasoningEffort || '').trim()
+  const reasoningEffort = configuredEffort || (/gemini/i.test(model) ? 'low' : '')
 
   const result = streamText({
     model: provider.chatModel(model),
     system: SYSTEM_PROMPT,
     messages: await convertToModelMessages(messages),
     // Fail fast: provider ke error ko retry karke 60s tak latkao mat
-    maxRetries: 0
+    maxRetries: 0,
+    ...(reasoningEffort ? { providerOptions: { [providerName]: { reasoningEffort } } } : {})
   })
 
   const stream = toUIMessageStream({

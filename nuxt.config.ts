@@ -25,6 +25,8 @@ export default defineNuxtConfig({
     aiApiKey: '',
     aiBaseUrl: 'https://api.openai.com/v1',
     aiModel: 'gpt-4o-mini',
+    // "low" / "minimal" / "medium" / "high" — empty = auto ("low" for Gemini models so replies stay fast)
+    aiReasoningEffort: '',
 
     // Public config. Override via NUXT_PUBLIC_* env variables
     public: {
